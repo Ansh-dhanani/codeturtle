@@ -6,7 +6,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { toast } from 'sonner'
 export function useAuth() {
   const session = authClient.useSession()
-  const router = useRouter()
   const { setUser, clearUser } = useAuthStore()
   
   useEffect(() => {
@@ -18,15 +17,26 @@ export function useAuth() {
   }, [session.data, setUser, clearUser])
 
   const signOut = async () => {
-    try {
-      await authClient.signOut()
-      clearUser()
-      router.push('/login')
-    } catch (error) {
-      console.error('Sign out error:', error)
-      toast.error('Failed to sign out. Please try again.')
-      throw error
+    // The dev pooler (and tunnel hiccups) can make the sign-out POST fail
+    // transiently; retry a few times before giving up on the server call.
+    let signedOut = false
+    for (let attempt = 0; attempt < 3 && !signedOut; attempt += 1) {
+      try {
+        await authClient.signOut()
+        signedOut = true
+      } catch (error) {
+        console.error('Sign out attempt failed:', error)
+        if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)))
+      }
     }
+    clearUser()
+    if (!signedOut) {
+      toast.error('Could not reach the server to sign out — clearing this device anyway. Sign in again if you remain signed in.')
+    }
+    // Hard navigation (not router.push): guarantees a fresh server render
+    // of /login with the cleared cookies — no stale router/session cache
+    // can bounce the user back to /dashboard.
+    window.location.href = '/login'
   }
 
   return {

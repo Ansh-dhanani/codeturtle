@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getMentionTag } from "@/lib/mention";
 
 const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -14,7 +15,7 @@ Key facts:
 - Pro ($4/mo): 100 reviews/month on managed keys, 10 repos, 10 reviews/PR, 5 commits/PR, unlimited reviews with your own API key, custom rules
 - Enterprise ($49/mo launch pricing): everything in Pro plus org onboarding and dedicated support
 - Default model: OpenRouter auto-router (routes to the best live model under your plan); catalog is fetched live every 30 minutes
-- Reviews re-run on every push; \`@codeturtle <question>\` in a PR thread gets a grounded reply in the same thread
+- Reviews re-run on every push; \`${getMentionTag()} <question>\` in a PR thread gets a grounded reply in the same thread
 - Analytics: score trends, severity breakdown, per-repo insights, exportable Markdown report
 
 ## Product

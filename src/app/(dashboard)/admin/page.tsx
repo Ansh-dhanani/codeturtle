@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { requireAuth } from "@/lib/auth-utils";
 import { isAdminUser } from "@/lib/admin";
 import { getAdminOverview } from "@/module/admin/actions";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
+import { AdminSkeleton } from "@/components/ui/loading-skeletons";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +14,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+async function AdminData() {
+  const data = await getAdminOverview();
+  return <AdminDashboard data={data} />;
+}
+
 export default async function AdminPage() {
   const session = await requireAuth();
 
@@ -20,11 +27,11 @@ export default async function AdminPage() {
     notFound();
   }
 
-  const data = await getAdminOverview();
-
   return (
     <div className="px-4 py-6 md:px-6">
-      <AdminDashboard data={data} />
+      <Suspense fallback={<AdminSkeleton />}>
+        <AdminData />
+      </Suspense>
     </div>
   );
 }

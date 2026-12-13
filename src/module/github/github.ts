@@ -1,8 +1,8 @@
 import { Octokit } from "octokit";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { headers } from "next/headers.js";
+import { getSession } from "@/lib/auth-utils";
 import crypto from "crypto";
+import { getGitHubAppInstallUrl, tryGetInstallationOctokit } from "@/lib/github-app";
 
 function asGithubHttpError(error: unknown): { status?: number; message?: string } {
   if (!error || typeof error !== "object") return {};
@@ -24,9 +24,9 @@ function toGithubUserFacingError(error: unknown, fallbackMessage: string): Error
 }
 
 export const getGithubToken = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  // Retry-aware session lookup: a transient pooler desync here must not
+  // masquerade as "GitHub account not linked".
+  const session = await getSession();
   if (!session) {
     throw new Error("Unauthorized");
   }
@@ -142,34 +142,104 @@ export const getRepositories = async (page: number = 1, perPage: number = 10) =>
   }
 }
 
-export const createWebhook = async (owner: string, repo: string) => {
+/** GitHub Apps this user has installed (any account they can see), via their user token. */
+export const getUserAppInstallations = async (): Promise<Array<{ appId: number; accountLogin: string | null }>> => {
   const token = await getGithubToken();
   const octokit = new Octokit({ auth: token });
+  const { data } = await octokit.request("GET /user/installations", { per_page: 100 });
+  const installations = (data as { installations?: Array<{ app_id?: number; account?: { login?: string } }> }).installations ?? [];
+  return installations.map((inst) => ({ appId: inst.app_id ?? 0, accountLogin: inst.account?.login ?? null }));
+};
 
-  // Scope headers can be absent for some token flows. If absent, continue and rely on webhook API checks.
+/** Login of the GitHub account linked to the current session, if any. */
+export const getGithubLogin = async (): Promise<string | null> => {
+  const token = await getGithubToken();
+  const octokit = new Octokit({ auth: token });
+  const { data } = await octokit.rest.users.getAuthenticated();
+  return data.login ?? null;
+};
+
+function isIntegrationAccessError(error: unknown): boolean {
+  return (asGithubHttpError(error).message || "").toLowerCase().includes("resource not accessible by integration");
+}
+
+function appNotInstalledMessage(owner: string, repo: string): string {
+  return `CodeTurtle GitHub App is not installed on ${owner}/${repo}. Install it here: ${getGitHubAppInstallUrl()} (select this repository), then click Connect again.`;
+}
+
+export const createWebhook = async (owner: string, repo: string) => {
+  const userToken = await getGithubToken();
+  const userOctokit = new Octokit({ auth: userToken });
+
+  // The connecting user must admin the repo. This used to be enforced
+  // implicitly by GitHub rejecting hook calls made with the user token;
+  // now that an installation token (below) can manage hooks, check the
+  // user's own permissions explicitly first.
   try {
-    const rootRes = await octokit.request("GET /");
-    const rawScopesHeader = rootRes.headers && (rootRes.headers["x-oauth-scopes"] || rootRes.headers["X-OAuth-Scopes"]);
-    let scopesHeader = "";
-
-    if (typeof rawScopesHeader === "string") {
-      scopesHeader = rawScopesHeader;
-    } else if (Array.isArray(rawScopesHeader)) {
-      scopesHeader = rawScopesHeader.join(",");
-    } else if (rawScopesHeader != null) {
-      scopesHeader = String(rawScopesHeader);
+    const { data: repoData } = await userOctokit.rest.repos.get({ owner, repo });
+    if (!repoData.permissions?.admin) {
+      throw new Error(`You need admin access to ${owner}/${repo} to connect it. Ask a repository admin to connect it instead.`);
     }
-
-    if (scopesHeader && !scopesHeader.includes("admin:repo_hook") && !scopesHeader.includes("repo")) {
-      throw new Error(
-        `GitHub token missing required scope 'admin:repo_hook'. Current scopes: ${scopesHeader}. Reconnect your GitHub account and grant webhook permissions.`,
-      );
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message.startsWith("You need admin access")) {
+      throw error;
     }
-  } catch (err: unknown) {
-    console.error("Error checking GitHub token scopes:", err);
-    const status = (err as { status?: number } | null)?.status;
-    if (status === 401 || status === 403) {
-      throw new Error("Invalid or expired GitHub token. Please reconnect your GitHub account.");
+    if (isGithubBadCredentialError(error)) {
+      throw new Error("GitHub authentication expired. Please reconnect your GitHub account and try again.");
+    }
+    if (asGithubHttpError(error).status === 404) {
+      throw new Error(`Repository ${owner}/${repo} was not found, or you don't have access to it.`);
+    }
+    throw new Error("Failed to verify your access to this repository on GitHub.");
+  }
+
+  // Prefer the GitHub App installation token for hook management: GitHub App
+  // user tokens (ghu_...) only reach hook endpoints when the app is installed
+  // on the repo, and otherwise fail with "Resource not accessible by
+  // integration". Fall back to the user token when no app is installed (or no
+  // app credentials are configured, e.g. a classic OAuth deployment).
+  let octokit = userOctokit;
+  let viaInstallation = false;
+  try {
+    const installationOctokit = await tryGetInstallationOctokit(owner, repo);
+    if (installationOctokit) {
+      octokit = installationOctokit;
+      viaInstallation = true;
+    }
+  } catch (error: unknown) {
+    console.warn("GitHub App installation lookup failed; falling back to user token", {
+      owner,
+      repo,
+      error: asGithubHttpError(error).message,
+    });
+  }
+
+  if (!viaInstallation) {
+    // Scope headers can be absent for some token flows. If absent, continue and rely on webhook API checks.
+    try {
+      const rootRes = await userOctokit.request("GET /");
+      const rawScopesHeader = rootRes.headers && (rootRes.headers["x-oauth-scopes"] || rootRes.headers["X-OAuth-Scopes"]);
+      let scopesHeader = "";
+
+      if (typeof rawScopesHeader === "string") {
+        scopesHeader = rawScopesHeader;
+      } else if (Array.isArray(rawScopesHeader)) {
+        scopesHeader = rawScopesHeader.join(",");
+      } else if (rawScopesHeader != null) {
+        scopesHeader = String(rawScopesHeader);
+      }
+
+      if (scopesHeader && !scopesHeader.includes("admin:repo_hook") && !scopesHeader.includes("repo")) {
+        throw new Error(
+          `GitHub token missing required scope 'admin:repo_hook'. Current scopes: ${scopesHeader}. Reconnect your GitHub account and grant webhook permissions.`,
+        );
+      }
+    } catch (err: unknown) {
+      console.error("Error checking GitHub token scopes:", err);
+      const status = (err as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) {
+        throw new Error("Invalid or expired GitHub token. Please reconnect your GitHub account.");
+      }
     }
   }
 
@@ -187,6 +257,9 @@ export const createWebhook = async (owner: string, repo: string) => {
   } catch (error: unknown) {
     if (isGithubBadCredentialError(error)) {
       throw new Error("GitHub authentication expired. Please reconnect your GitHub account and try again.");
+    }
+    if (!viaInstallation && isIntegrationAccessError(error)) {
+      throw new Error(appNotInstalledMessage(owner, repo));
     }
     const ghe = asGithubHttpError(error);
     if (ghe.status === 404 || ghe.status === 403) {
@@ -234,6 +307,9 @@ export const createWebhook = async (owner: string, repo: string) => {
         if (isGithubBadCredentialError(error)) {
           throw new Error("GitHub authentication expired. Please reconnect your GitHub account and try again.");
         }
+        if (!viaInstallation && isIntegrationAccessError(error)) {
+          throw new Error(appNotInstalledMessage(owner, repo));
+        }
         throw new Error("Failed to update existing GitHub webhook events.");
       }
     }
@@ -257,6 +333,9 @@ export const createWebhook = async (owner: string, repo: string) => {
   } catch (error: unknown) {
     if (isGithubBadCredentialError(error)) {
       throw new Error("GitHub authentication expired. Please reconnect your GitHub account and try again.");
+    }
+    if (!viaInstallation && isIntegrationAccessError(error)) {
+      throw new Error(appNotInstalledMessage(owner, repo));
     }
     const ghe = asGithubHttpError(error);
     if (ghe.status === 404 || ghe.status === 403) {

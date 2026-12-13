@@ -15,6 +15,7 @@ import { ModelPicker } from '@/components/settings/model-picker';
 import { useSubscription } from '@/hooks/use-subscription';
 import { canUseCustomRulesFor } from '@/lib/billing';
 import { Textarea } from '@/components/ui/textarea';
+import { ConnectedRepositoriesSkeleton } from '@/components/ui/loading-skeletons';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -195,22 +196,7 @@ export function RepositoryList() {
   };
 
   if (isLoading) {
-    return (
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Connected Repositories</CardTitle>
-            <CardDescription>Manage repository connections and behavior settings</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className='animate-pulse space-y-4'>
-              <div className='h-32 bg-muted rounded' />
-              <div className='h-32 bg-muted rounded' />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <ConnectedRepositoriesSkeleton />;
   }
 
   return (

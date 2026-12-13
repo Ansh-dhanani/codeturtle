@@ -39,6 +39,42 @@ export async function getInstallationOctokit(owner: string, repo: string): Promi
   });
 }
 
+export function isGitHubAppConfigured(): boolean {
+  return Boolean(process.env.GITHUB_APP_ID && (process.env.GITHUB_APP_PRIVATE_KEY ?? "").trim());
+}
+
+/**
+ * Installation client, or null when the app is not installed on the repo
+ * (GitHub returns 404) or no app credentials are configured. Other errors
+ * (auth, rate limit) still throw so callers don't silently downgrade.
+ */
+export async function tryGetInstallationOctokit(owner: string, repo: string): Promise<Octokit | null> {
+  if (!isGitHubAppConfigured()) return null;
+  try {
+    return await getInstallationOctokit(owner, repo);
+  } catch (error) {
+    if ((error as { status?: number } | null)?.status === 404) return null;
+    throw error;
+  }
+}
+
+/** Public slug of the GitHub App, used to build the install URL. */
+export function getGitHubAppSlug(): string {
+  const fromEnv = process.env.GITHUB_APP_SLUG?.trim().toLowerCase();
+  if (fromEnv) return fromEnv;
+  // Known apps: prod `codeturtle-bot`, dev `codeturtle-bot-dev`.
+  const byAppId: Record<string, string> = {
+    "6082082": "codeturtle-bot-dev",
+    "3249992": "codeturtle-bot",
+  };
+  return byAppId[process.env.GITHUB_APP_ID?.trim() ?? ""] ?? "codeturtle-bot";
+}
+
+/** Where a repo owner installs the GitHub App and picks repositories. */
+export function getGitHubAppInstallUrl(): string {
+  return `https://github.com/apps/${getGitHubAppSlug()}/installations/new`;
+}
+
 export async function createPRComment(owner: string, repo: string, prNumber: number, body: string) {
   const octokit = await getInstallationOctokit(owner, repo);
   await octokit.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });

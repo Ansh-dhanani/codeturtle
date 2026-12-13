@@ -19,9 +19,9 @@ export function AppHeader({ pathname }: { pathname?: string }) {
 			)}
 		>
 			<div className="flex items-center gap-2">
-				<SidebarTrigger className="md:hidden" />
+				<SidebarTrigger />
 				<Separator
-					className="mr-2 data-[orientation=vertical]:h-4 md:hidden"
+					className="mr-2 data-[orientation=vertical]:h-4"
 					orientation="vertical"
 				/>
 				<AppBreadcrumbs page={activeItem} />

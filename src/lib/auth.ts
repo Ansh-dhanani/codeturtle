@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "@/lib/prisma";
 import { createLogger } from "@/lib/logger";
+import { pickGitHubEmail } from "@/lib/github-email";
+import { REQUIRED_GITHUB_SCOPES } from "@/lib/github-scope";
 
 const l = createLogger("auth");
 
@@ -17,11 +19,21 @@ const authBaseURL =
   normalizeOrigin(deploymentOrigin) ||
   "http://localhost:3000";
 
+// In development the app is often reached through a tunnel (tunnl.gg /
+// Cloudflare); without these, Better Auth rejects POSTs (sign-out, sign-in
+// callbacks) whose Origin is the tunnel URL. Dev-only — production trusts
+// only explicitly configured origins.
+const devTunnelOrigins =
+  process.env.NODE_ENV === "production"
+    ? []
+    : ["https://keen-wave-7ad7a785.tunnl.gg", "https://*.trycloudflare.com"];
+
 const trustedOrigins = [
   "http://localhost:3000",
   normalizeOrigin(process.env.BETTER_AUTH_URL),
   normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL),
   normalizeOrigin(deploymentOrigin),
+  ...devTunnelOrigins,
 ].filter((value, index, arr): value is string => Boolean(value) && arr.indexOf(value) === index);
 
 if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
@@ -60,7 +72,9 @@ export const auth = betterAuth({
     github: {
       clientId: process.env.GITHUB_CLIENT_ID,
       clientSecret: process.env.GITHUB_CLIENT_SECRET,
-      scope: ["read:user", "user:email", "repo", "admin:repo_hook"],
+      // Asked by default at login; repo + admin:repo_hook are required for
+      // repo access and webhooks. Re-authorization requests the same scopes.
+      scope: [...REQUIRED_GITHUB_SCOPES],
       getUserInfo: async (token) => {
         if (!token?.accessToken) {
           l.error("GitHub OAuth token missing access token during getUserInfo");
@@ -92,18 +106,22 @@ export const auth = betterAuth({
             avatar_url?: string;
           };
 
-          let email = profile.email || null;
-          let emailVerified = false;
+          const githubEmails: Array<{ email: string; primary: boolean; verified: boolean }> = [];
 
           try {
             const emailResponse = await fetch("https://api.github.com/user/emails", { headers });
             if (emailResponse.ok) {
-              const emails = await emailResponse.json() as Array<{ email: string; primary: boolean; verified: boolean }>;
-              if (!email && Array.isArray(emails) && emails.length > 0) {
-                email = (emails.find((entry) => entry.primary) || emails[0])?.email || null;
-              }
-              if (email) {
-                emailVerified = emails.find((entry) => entry.email === email)?.verified ?? false;
+              const data = await emailResponse.json();
+              if (Array.isArray(data)) {
+                for (const entry of data) {
+                  if (entry && typeof entry.email === "string") {
+                    githubEmails.push({
+                      email: entry.email,
+                      primary: entry.primary === true,
+                      verified: entry.verified === true,
+                    });
+                  }
+                }
               }
             } else {
               const body = await emailResponse.text();
@@ -118,11 +136,16 @@ export const auth = betterAuth({
             });
           }
 
-          if (!email) {
-            email = profile.login ? `${profile.login}@users.noreply.github.com` : null;
-          }
+          // Never keep a noreply alias when GitHub exposes a real, verified
+          // address connected to this account. The /user/emails endpoint is
+          // authoritative; /user only shows the profile's public email.
+          const chosenEmail = pickGitHubEmail({
+            profileEmail: profile.email,
+            emails: githubEmails,
+            login: profile.login,
+          });
 
-          if (!email) {
+          if (!chosenEmail) {
             l.error("GitHub user info missing email and login fallback");
             return null;
           }
@@ -131,9 +154,9 @@ export const auth = betterAuth({
             user: {
               id: String(profile.id),
               name: profile.name || profile.login || "",
-              email,
+              email: chosenEmail.email,
               image: profile.avatar_url,
-              emailVerified,
+              emailVerified: chosenEmail.verified,
             },
             data: profile,
           };
@@ -141,15 +164,6 @@ export const auth = betterAuth({
           l.error("GitHub getUserInfo threw error", err as Error);
           return null;
         }
-      },
-      mapProfileToUser: async (profile) => {
-        const email = profile.email || `${profile.login}@users.noreply.github.com`;
-        return {
-          email,
-          name: profile.name || profile.login,
-          image: profile.avatar_url,
-          emailVerified: false,
-        };
       },
     },
   },

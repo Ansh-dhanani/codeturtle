@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getReviews } from "@/module/review/actions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ReviewListSkeleton } from "@/components/ui/loading-skeletons";
 import {
   AlertCircle,
   CheckCircle2,
@@ -226,9 +226,7 @@ export default function ReviewsList({ initialRepoFullName }: { initialRepoFullNa
 
       {/* ── List ── */}
       {isLoading && (
-        <div className="space-y-2">
-          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
-        </div>
+        <ReviewListSkeleton rows={4} />
       )}
       {error && (
         <Card><CardContent className="py-8 text-center text-sm text-rose-500">Failed to load reviews. Please try again.</CardContent></Card>

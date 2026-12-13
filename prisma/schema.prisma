@@ -17,7 +17,24 @@ model User {
   aiApiKey      String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-  
+
+  // Email consent & preferences (null opt-in = never asked)
+  emailOptIn               Boolean?
+  emailConsentAskedAt      DateTime?
+  emailConsentSnoozedUntil DateTime?
+  emailReviewUpdates       Boolean   @default(true)
+  emailProductUpdates      Boolean   @default(true)
+  emailSubscriptionUpdates Boolean   @default(true)
+  emailReEngagement        Boolean   @default(true)
+  emailUnsubscribeToken    String?   @unique
+  lastActiveAt             DateTime?
+  lastEmailAt              DateTime?
+  reEngagementStage        Int       @default(0)
+  lastReEngagementAt       DateTime?
+  usageWarningPeriod       String?
+  // Admin-granted unlimited access (dashboard toggle); env allowlist still applies.
+  isSpecialLimitless       Boolean   @default(false)
+
   subscription  Subscription?
   usage         Usage[]
   reviews       CodeReview[]
@@ -25,8 +42,11 @@ model User {
   sessions      Session[]
   accounts      Account[]
   repositories  Repository[]
+  emailLogs     EmailLog[]
 
   @@unique([email])
+  @@index([lastActiveAt])
+  @@index([emailOptIn, emailReEngagement])
   @@map("user")
 }
 
@@ -39,6 +59,8 @@ model Subscription {
   plan            String   @default("free")
   status          String   @default("active")
   currentPeriodEnd DateTime?
+  // Admin-scheduled comp Pro start (future-dated grant); null = active/none.
+  compProStartsAt DateTime?
   cancelAtPeriodEnd Boolean @default(false)
   usageLimit      Int      @default(10)
   usageCount      Int      @default(0)
@@ -187,6 +209,23 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  category  String
+  subject   String
+  provider  String?
+  status    String
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("email_log")
 }
 
 // Cached assembled review-context payloads, keyed by PR head SHA.

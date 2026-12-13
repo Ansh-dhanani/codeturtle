@@ -31,6 +31,7 @@ export async function isSpecialLimitlessUser(userId: string): Promise<boolean> {
     select: {
       name: true,
       email: true,
+      isSpecialLimitless: true,
       accounts: {
         select: {
           providerId: true,
@@ -41,6 +42,9 @@ export async function isSpecialLimitlessUser(userId: string): Promise<boolean> {
   });
 
   if (!user) return false;
+
+  // Dashboard-granted flag wins; the env allowlist below still applies.
+  if (user.isSpecialLimitless) return true;
 
   const identifiers = getSpecialLimitlessIdentifiers();
   if (identifiers.length === 0) return false;
@@ -87,11 +91,49 @@ export async function getOrCreateSubscription(userId: string) {
           usageLimit: PLANS.free.reviewLimit,
           cancelAtPeriodEnd: false,
           currentPeriodEnd: null,
+          compProStartsAt: null,
         },
       });
       logger.info("Comp Pro grant expired; user reverted to free", { userId });
     } catch (err) {
       logger.warn("Failed to expire comp Pro grant", {
+        userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  // Scheduled comp Pro grants (future start): activate when the window
+  // opens; drop the schedule if the whole window passed while pending.
+  if (
+    subscription &&
+    subscription.plan === "free" &&
+    !subscription.polarSubscriptionId &&
+    subscription.compProStartsAt &&
+    subscription.currentPeriodEnd
+  ) {
+    try {
+      const now = Date.now();
+      if (subscription.currentPeriodEnd.getTime() <= now) {
+        subscription = await prisma.subscription.update({
+          where: { id: subscription.id },
+          data: { compProStartsAt: null, currentPeriodEnd: null, cancelAtPeriodEnd: false },
+        });
+      } else if (subscription.compProStartsAt.getTime() <= now) {
+        subscription = await prisma.subscription.update({
+          where: { id: subscription.id },
+          data: {
+            plan: "pro",
+            status: "active",
+            usageLimit: -1,
+            cancelAtPeriodEnd: true,
+            compProStartsAt: null,
+          },
+        });
+        logger.info("Scheduled comp Pro grant activated", { userId });
+      }
+    } catch (err) {
+      logger.warn("Failed to process scheduled comp Pro grant", {
         userId,
         error: err instanceof Error ? err.message : String(err),
       });

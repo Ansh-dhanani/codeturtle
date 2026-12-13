@@ -10,6 +10,8 @@ import { getConnectedRepositories } from "@/module/settings/actions";
 import {
   disconnectRepository,
   updateRepositoryBehaviorSettings,
+  getGitHubAppInstallationStatus,
+  getUserSetupStatus,
 } from "@/module/repository/actions";
 import {
   REPO_REVIEW_STYLE_OPTIONS,
@@ -23,7 +25,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  RepositoryGridSkeleton,
+  RepositoryCardSkeleton,
+} from "@/components/ui/loading-skeletons";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -54,6 +59,8 @@ import {
   ArrowRight,
   GitBranch,
   Lock,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import { useSubscription } from "@/hooks/use-subscription";
 import { repoLimitFor, canUseCustomRulesFor } from "@/lib/billing";
@@ -153,6 +160,22 @@ export function RepositoryManager() {
     staleTime: 30_000,
   });
 
+  // GitHub requires the user to install the app themselves; surface that
+  // step up front instead of letting the first Connect click fail.
+  const { data: appInstallStatus } = useQuery({
+    queryKey: ["github-app-installation"],
+    queryFn: getGitHubAppInstallationStatus,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const { data: setupStatus } = useQuery({
+    queryKey: ["setup-status"],
+    queryFn: getUserSetupStatus,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
+
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -221,6 +244,10 @@ export function RepositoryManager() {
   const connectedCount = allRepos.filter((repo) => repo.isConnected).length;
   const repoLimit = subscription?.specialLimitless ? -1 : repoLimitFor(subscription?.plan);
   const atRepoLimit = repoLimit !== -1 && connectedCount >= repoLimit;
+  const showSetupBanner =
+    !installBannerDismissed &&
+    (appInstallStatus?.status === "not_installed" ||
+      (setupStatus && !setupStatus.complete && !setupStatus.installationCheckFailed));
 
   // Auto-fetch more GitHub pages as the user scrolls
   useEffect(() => {
@@ -345,6 +372,48 @@ export function RepositoryManager() {
         </p>
       </div>
 
+      {showSetupBanner && (
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 text-foreground">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div>
+              {appInstallStatus?.status === "not_installed" ? (
+                <>
+                  <span className="font-semibold">Install the CodeTurtle GitHub App.</span>{" "}
+                  <span className="text-muted-foreground">
+                    GitHub requires you to approve the app on your account once before repositories can be connected (login alone
+                    doesn&apos;t grant that). Then click Connect on a repository.
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-semibold">Finish setting up CodeTurtle.</span>{" "}
+                  <span className="text-muted-foreground">
+                    Connect at least one repository so reviews can run on its pull requests — or pick up where you left off.
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Button size="sm" asChild>
+              <Link href="/onboarding?next=/repositories">
+                Finish setup <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setInstallBannerDismissed(true)}
+              aria-label="Dismiss install prompt"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
       {atRepoLimit && (
         <div className="flex flex-col gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="text-amber-700 dark:text-amber-400">
@@ -392,15 +461,7 @@ export function RepositoryManager() {
 
       {/* Project grid */}
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Card key={index} className="p-4">
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="mt-3 h-3 w-2/3" />
-              <Skeleton className="mt-6 h-2 w-1/2" />
-            </Card>
-          ))}
-        </div>
+        <RepositoryGridSkeleton count={6} />
       ) : isError ? (
         <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
           Failed to load repositories. Check your GitHub connection.
@@ -434,12 +495,6 @@ export function RepositoryManager() {
                 const [owner, name] = repo.fullName.split("/");
                 connectMutation.mutate(
                   { owner, repo: name, githubId: repo.id },
-                  {
-                    onSuccess: () =>
-                      toast.success(`Connected ${repo.fullName}`),
-                    onError: () =>
-                      toast.error(`Failed to connect ${repo.fullName}`),
-                  },
                 );
               }}
               connecting={connectMutation.isPending}
@@ -451,12 +506,13 @@ export function RepositoryManager() {
 
       {/* Auto-load sentinel for infinite scroll */}
       {hasNextPage && (
-        <div ref={loadMoreRef} className="flex h-8 items-center justify-center pt-2">
+        <div ref={loadMoreRef} className="pt-2">
           {isFetchingNextPage && (
-            <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading more repositories...
-            </p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <RepositoryCardSkeleton key={index} />
+              ))}
+            </div>
           )}
         </div>
       )}

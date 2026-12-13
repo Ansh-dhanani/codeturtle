@@ -6,6 +6,8 @@ This document consolidates the project's key documentation into a single referen
 - Getting started: see the main `README.md`
 - Contributing: `CONTRIBUTING.md`
 - Review engine design: `REVIEW_ENGINE.md`
+- Email updates (free-tier setup, consent, jobs): `EMAIL.md`
+- Local dev database (fast, no Docker): `DEV-DB.md`
 
 ---
 

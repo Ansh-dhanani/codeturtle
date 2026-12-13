@@ -17,6 +17,12 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Next 16 warns for cross-origin dev asset requests (dev tunnels).
+  allowedDevOrigins: [
+    "*.trycloudflare.com",
+    "codeturtle-dev.duckdns.org",
+    "keen-wave-7ad7a785.tunnl.gg",
+  ],
   images: {
     remotePatterns: [
       {

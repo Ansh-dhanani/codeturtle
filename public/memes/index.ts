@@ -16,9 +16,9 @@ export const memes: MemeEntry[] = [
     category: "start",
     description: "When CodeTurtle starts reviewing your code.",
     memes: [
-      { url: "https://media1.tenor.com/m/Q8WZ20gMCOoAAAAC/let-him-cook.gif", useWhen: "Use for review-start announcements with hype energy." },
+      { url: "https://media1.tenor.com/m/Q8WZ20gMCOoAAAAC/let-him-cook.gif", useWhen: "Use for review-start announcements with chaotic, hype energy." },
       { url: "https://media1.tenor.com/m/l7-ORI8t6IwAAAAC/walter-white-cooking.gif", useWhen: "Use when analysis has started and code is being cooked." },
-      { url: "https://media1.tenor.com/m/L7FjYL2mkw8AAAAd/breaking-bad-let-me-cook.gif", useWhen: "Use when starting deep technical review mode." },
+      { url: "https://media1.tenor.com/m/L7FjYL2mkw8AAAAd/breaking-bad-let-me-cook.gif", useWhen: "Use when starting deep technical review mode — let him cook style." },
       { url: "https://media1.tenor.com/m/l1sDchNVEs4AAAAC/tony-stark-jarvis.gif", useWhen: "Use when presenting a smart-assistant style review kickoff." },
     ],
   },
@@ -63,7 +63,7 @@ export const memes: MemeEntry[] = [
     description: "When CodeTurtle gives you a high score on your code review.",
     memes: [
       { url: "https://media1.tenor.com/m/New343NgFcEAAAAd/chirby-kirby.gif", useWhen: "Use for high-scoring reviews and polished PRs." },
-      { url: "https://tenor.com/view/happy-cat-gif-10804346947536782797", useWhen: "Use when quality is high and CodeTurtle is clearly happy." },
+      { url: "tenor.com/view/happy-cat-gif-10804346947536782797", useWhen: "Use when quality is high and CodeTurtle is clearly happy." },
     ],
   },
   {
@@ -72,7 +72,7 @@ export const memes: MemeEntry[] = [
     memes: [
       { url: "https://media1.tenor.com/m/9eMkyB57CrAAAAAC/gwkking-sticker.gif", useWhen: "Use when quality score is very low." },
       { url: "https://media1.tenor.com/m/Y2qHMeBTHFsAAAAC/gwkking-sticker.gif", useWhen: "Use for severe quality or correctness problems." },
-      { url: "https://tenor.com/view/ugly-plankton-meme-ugly-plankton-ugly-face-plankton-meme-plankton-gif-15836444981074643801", useWhen: "Use when code quality is very bad and needs significant cleanup." },
+      { url: "tenor.com/view/ugly-plankton-meme-ugly-plankton-ugly-face-plankton-meme-plankton-gif-15836444981074643801", useWhen: "Use when code quality is very bad and needs significant cleanup." },
       { url: "https://tenor.com/view/sad-lonely-alone-chandler-bing-gif-22422379", useWhen: "Use for low-score reviews with a disappointed vibe." },
       { url: "https://tenor.com/view/sadhamstergirl-gif-4231717927828306245", useWhen: "Use for very low-score, emotionally painful outcomes." },
     ],
@@ -146,5 +146,4 @@ export const memes: MemeEntry[] = [
     ],
   }
 ];
-
 export default memes;

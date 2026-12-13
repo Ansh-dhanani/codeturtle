@@ -1,7 +1,9 @@
 import prisma from '@/lib/prisma';
 import crypto from 'crypto';
 import { inngest } from '@/inngest/client';
+import { after } from 'next/server';
 import { createLogger } from '@/lib/logger';
+import { hasMention } from '@/lib/mention';
 
 const l = createLogger('webhook-github');
 const DELIVERY_TTL_MS = 10 * 60 * 1000;
@@ -28,6 +30,17 @@ function shortHash(value: string): string {
   return crypto.createHash("sha1").update(value).digest("hex").slice(0, 12);
 }
 
+/** Fast-ack: schedule Inngest delivery, don't make GitHub wait for it. */
+function enqueueInngest(name: string, data: Record<string, unknown>) {
+  after(async () => {
+    try {
+      await inngest.send({ name, data });
+    } catch (error) {
+      l.error("Failed to enqueue Inngest event after webhook ack", error as Error, { name });
+    }
+  });
+}
+
 function timingSafeCompare(a: string, b: string) {
   try {
     const bufA = Buffer.from(a);
@@ -49,6 +62,7 @@ export async function POST(req: Request) {
 
   type ParsedBody = {
     hook_id?: number;
+    installation?: { id?: number; account?: { login?: string; id?: number } };
     repository?: { full_name?: string; owner?: { login?: string }; name?: string };
     action?: string;
     pull_request?: { number: number; title?: string; user?: { login?: string }; head?: { sha?: string } };
@@ -137,8 +151,22 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ ok: true, message: 'pong' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }
 
-  const hasCodeTurtleMention = (text: string) =>
-    /(^|\s)@(?:codeturtle|codeturtle-bot(?:\[bot\])?)(?=\s|$|[.,!?;:()])/i.test(text);
+  if (event === 'installation' || event === 'installation_repositories') {
+    // Logged for observability. Repositories are still connected explicitly
+    // via Connect: auto-creating rows here could consume a plan's repo
+    // limit with repos the user never picked (selection can be "all").
+    l.info('Received GitHub App installation event', {
+      delivery,
+      event,
+      action: parsedBody?.action,
+      installationId: parsedBody?.installation?.id,
+      account: parsedBody?.installation?.account?.login,
+    });
+    return new Response(JSON.stringify({ handled: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }
+
+  // Trigger word comes from env (default @codeturtle-dev), not hardcoded @codeturtle.
+  const hasCodeTurtleMention = (text: string) => hasMention(text);
 
   // Detects when someone checks "Yes, review this PR" inside a CodeTurtle
   // confirmation prompt the bot posted to a PR (when Review mode = Ask).
@@ -189,10 +217,7 @@ export async function POST(req: Request) {
           }
         }
 
-        await inngest.send({
-          name: 'pull_request.opened',
-          data: { owner, repo, prNumber, userId, action, headSha },
-        });
+        enqueueInngest('pull_request.opened', { owner, repo, prNumber, userId, action, headSha });
         l.info('Enqueued PR review', { owner, repo, prNumber });
       }
     } catch (err) {
@@ -259,10 +284,7 @@ export async function POST(req: Request) {
                 error: fetchErr instanceof Error ? fetchErr.message : "Unknown error",
               });
             }
-            await inngest.send({
-              name: "pull_request.opened",
-              data: { owner, repo, prNumber, userId, action: "review_confirmed", headSha: freshHeadSha },
-            });
+            enqueueInngest("pull_request.opened", { owner, repo, prNumber, userId, action: "review_confirmed", headSha: freshHeadSha });
             l.info("Review confirmed via checkbox; enqueuing code-review pipeline", { owner, repo, prNumber, commentId, delivery });
           }
           return new Response(JSON.stringify({ handled: true, action: "review_confirmed" }), {
@@ -281,18 +303,15 @@ export async function POST(req: Request) {
             });
           }
 
-          await inngest.send({
-            name: "pull_request.mention",
-            data: {
-              owner,
-              repo,
-              prNumber,
-              userId,
-              commentId,
-              commentBody,
-              senderLogin,
-              source: "issue_comment",
-            },
+          enqueueInngest("pull_request.mention", {
+            owner,
+            repo,
+            prNumber,
+            userId,
+            commentId,
+            commentBody,
+            senderLogin,
+            source: "issue_comment",
           });
           l.info("Enqueued @codeturtle mention response", { owner, repo, prNumber, commentId, action });
         }
@@ -338,18 +357,15 @@ export async function POST(req: Request) {
           });
         }
 
-        await inngest.send({
-          name: "pull_request.mention",
-          data: {
-            owner,
-            repo,
-            prNumber,
-            userId,
-            commentId,
-            commentBody,
-            senderLogin,
-            source: "review_comment",
-          },
+        enqueueInngest("pull_request.mention", {
+          owner,
+          repo,
+          prNumber,
+          userId,
+          commentId,
+          commentBody,
+          senderLogin,
+          source: "review_comment",
         });
         l.info("Enqueued @codeturtle mention response from review comment", { owner, repo, prNumber, commentId, action });
       }
@@ -394,18 +410,15 @@ export async function POST(req: Request) {
           });
         }
 
-        await inngest.send({
-          name: "pull_request.mention",
-          data: {
-            owner,
-            repo,
-            prNumber,
-            userId,
-            commentId: reviewId,
-            commentBody: reviewBody,
-            senderLogin,
-            source: "review_body",
-          },
+        enqueueInngest("pull_request.mention", {
+          owner,
+          repo,
+          prNumber,
+          userId,
+          commentId: reviewId,
+          commentBody: reviewBody,
+          senderLogin,
+          source: "review_body",
         });
         l.info("Enqueued @codeturtle mention response from pull_request_review", { owner, repo, prNumber, reviewId, action });
       }

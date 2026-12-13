@@ -25,6 +25,7 @@ import { ChevronsUpDownIcon, CreditCardIcon, LifeBuoyIcon, LogOutIcon, SettingsI
 import { useAuth } from "@/hooks/use-auth";
 import { useSignOut } from "@/hooks/use-signout";
 import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function NavUser() {
 	const { isMobile } = useSidebar();
@@ -41,19 +42,23 @@ export function NavUser() {
 			<SidebarMenuItem>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
-						<SidebarMenuButton className="text-muted-foreground h-10">
+						<SidebarMenuButton className="h-10 text-muted-foreground group-data-[collapsible=icon]:justify-center">
 							{isLoading ? (
-								<div className="size-5 animate-pulse rounded-full bg-muted" />
+								<Skeleton className="size-5 shrink-0 rounded-full" />
 							) : (
 								<Avatar className="size-5">
 									{avatar ? <AvatarImage alt={name} src={avatar} /> : null}
 									<AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
 								</Avatar>
 							)}
-							<span className="font-medium text-sm truncate">
-								{name.split(" ")[0]}
-							</span>
-							<ChevronsUpDownIcon className="ml-auto size-3!" />
+							{isLoading ? (
+								<Skeleton className="h-3.5 w-20 group-data-[collapsible=icon]:hidden" />
+							) : (
+								<span className="font-medium text-sm truncate group-data-[collapsible=icon]:hidden">
+									{name.split(" ")[0]}
+								</span>
+							)}
+							<ChevronsUpDownIcon className="ml-auto size-3! group-data-[collapsible=icon]:hidden" />
 						</SidebarMenuButton>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent

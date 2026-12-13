@@ -7,6 +7,7 @@ import { GithubConnectButton } from "@/components/settings/GithubConnectButton";
 import ProfileForm from "@/components/pages/profile-form";
 import { RepositoryList } from "@/components/github/repository-list";
 import { AIModelSelector } from "@/components/settings/ai-model-selector";
+import { EmailPreferences } from "@/components/email/email-preferences";
 
 export const dynamic = 'force-dynamic';
 
@@ -72,6 +73,7 @@ export default async function SettingsPage() {
         </Card>
         <ProfileForm />
       </div>
+      <EmailPreferences />
       <div className="space-y-4">
           <RepositoryList/>
       </div>

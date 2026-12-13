@@ -19,6 +19,7 @@ import {
   Star,
   ArrowRight,
 } from "lucide-react";
+import { NotificationRowsSkeleton } from "@/components/ui/loading-skeletons";
 
 const SEEN_KEY = "ct-notifications-seen";
 
@@ -124,7 +125,9 @@ export function NotificationsBell() {
         </div>
 
         <div className="max-h-96 overflow-y-auto">
-          {isLoading && <div className="px-4 py-8 text-center text-xs text-muted-foreground">Loading…</div>}
+          {isLoading ? (
+            <NotificationRowsSkeleton rows={4} compact />
+          ) : null}
           {!isLoading && items.length === 0 && (
             <div className="px-4 py-8 text-center">
               <BellOff className="mx-auto h-6 w-6 text-muted-foreground/50" />

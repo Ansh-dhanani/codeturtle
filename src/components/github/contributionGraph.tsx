@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { useQuery } from "@tanstack/react-query";
 import { getContributionGraph } from "@/module/dashboard/actions";
 import { getReviews } from "@/module/review/actions";
-import { Spinner } from "../ui/spinner";
+import { ContributionGraphSkeleton } from "../ui/loading-skeletons";
 
 const ContributionGraph = () => {
   const { theme } = useTheme();
@@ -59,13 +59,10 @@ const ContributionGraph = () => {
     refetchOnWindowFocus: true,      // pick up new contributions on tab focus
     refetchInterval: 1000 * 60 * 5,  // refresh every 5 minutes while visible
     refetchIntervalInBackground: false,
+    retry: 1,
   });
   if (isLoading) {
-    return (
-      <div className="flex min-h-60 items-center justify-center text-sm text-muted-foreground">
-        <Spinner className="mr-2" /> Loading Contribution Graph...
-      </div>
-    );
+    return <ContributionGraphSkeleton />;
   }
   if (error) {
     console.error("Contribution graph error:", error);
@@ -77,7 +74,9 @@ const ContributionGraph = () => {
         <div className="text-xs text-muted-foreground mt-2">
           {error.message?.includes("GitHub account not linked")
             ? "Please connect your GitHub account in settings."
-            : "Please check your GitHub connection and try again."}
+            : /bad credentials|401/i.test(error.message ?? "")
+              ? "Your GitHub connection expired. Sign out and sign in with GitHub again."
+              : "Please check your GitHub connection and try again."}
         </div>
       </div>
     );

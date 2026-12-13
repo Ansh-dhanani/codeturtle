@@ -12,6 +12,7 @@ import { PricingSection } from "@/components/pricing-section";
 import { toast } from "sonner";
 import { useState } from "react";
 import { trackEvent, AnalyticsEvents } from "@/lib/analytics";
+import { BillingSkeleton } from "@/components/ui/loading-skeletons";
 
 export default function BillingPage() {
   const [processing, setProcessing] = useState<string | null>(null);
@@ -45,11 +46,7 @@ export default function BillingPage() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+    return <BillingSkeleton />;
   }
 
   const currentPlan = data?.plan || "free";

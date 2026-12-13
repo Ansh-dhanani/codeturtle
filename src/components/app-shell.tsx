@@ -7,14 +7,16 @@ export function AppShell({
 	children,
 	pathname = "#/overview",
 	isAdmin = false,
+	sidebarDefaultOpen = true,
 }: {
 	children: React.ReactNode;
 	pathname?: string;
 	isAdmin?: boolean;
+	sidebarDefaultOpen?: boolean;
 }) {
 	return (
 		<div className="overflow-hidden">
-			<SidebarProvider className="relative h-svh w-full lg:border-x">
+			<SidebarProvider defaultOpen={sidebarDefaultOpen} className="relative h-svh w-full lg:border-x">
 				<FullWidthDivider contained className="top-14 z-60 -translate-y-px" />
 				<AppSidebar pathname={pathname} isAdmin={isAdmin} />
 				<SidebarInset className="min-w-0 overflow-hidden">

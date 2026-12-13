@@ -1,6 +1,6 @@
 import { serve } from "inngest/next";
 import { inngest } from "../../../inngest/client";
-import { indexRepo, reindexRepo, processPREvent, processPRMention, testFunction } from "../../../inngest/functions";
+import { indexRepo, reindexRepo, processPREvent, processPRMention, testFunction, dailyEmailJobs } from "../../../inngest/functions";
 
 export const maxDuration = 300; // Allows Vercel serverless function to run longer for heavy AI/indexing tasks
 
@@ -12,6 +12,7 @@ const inngestHandler = serve({
     processPREvent,
     processPRMention,
     testFunction,
+    dailyEmailJobs,
   ],
 });
 

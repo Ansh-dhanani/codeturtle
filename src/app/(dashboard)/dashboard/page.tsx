@@ -5,9 +5,6 @@ import Link from 'next/link'
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +25,7 @@ const Page = () => {
     queryKey: ['monthly-activity'],
     queryFn: async () => await getMonthlyActivity(),
     refetchOnWindowFocus: false,
+    retry: 1,
   })
 
   const {
@@ -37,6 +35,7 @@ const Page = () => {
     queryKey: ['dashboard-stats'],
     queryFn: async () => await getDashboardStats(),
     refetchOnWindowFocus: false,
+    retry: 1,
   })
 
   const thisMonth = useMemo(() => {
@@ -176,7 +175,7 @@ const Page = () => {
             </p>
           </div>
           <Card className="shadow-none">
-            <CardContent className="min-h-[280px] sm:min-h-[320px] lg:min-h-[360px] pt-6">
+            <CardContent className="pt-6">
               <MonthlyActivityChart
                 data={monthlyActivity ?? []}
                 isLoading={isMonthlyActivityLoading}

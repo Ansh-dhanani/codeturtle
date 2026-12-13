@@ -26,16 +26,16 @@ export function AppSidebar({ pathname, isAdmin = false }: { pathname?: string; i
 	return (
 		<Sidebar
 			className="static min-h-full *:data-[slot=sidebar-inner]:bg-background"
-			collapsible="offcanvas"
+			collapsible="icon"
 			variant="sidebar"
 		>
-			<SidebarHeader className="relative h-14 justify-center border-b px-2 py-0">
+			<SidebarHeader className="relative h-14 justify-center border-b px-2 py-0 group-data-[collapsible=icon]:px-1">
 				<Link
-					className="flex h-9 w-max items-center gap-2 rounded-md px-2 hover:bg-muted dark:hover:bg-muted/50"
+					className="flex h-9 w-max items-center gap-2 rounded-md px-2 hover:bg-muted group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:[&_img]:h-5 dark:hover:bg-muted/50"
 					href="/dashboard"
 				>
 					<BrandMark className="h-5 w-auto md:h-6" />
-					<span className="font-brand font-semibold text-base tracking-tight text-foreground">
+					<span className="font-brand font-semibold text-base tracking-tight text-foreground group-data-[collapsible=icon]:hidden">
 						CodeTurtle
 					</span>
 				</Link>
@@ -76,6 +76,7 @@ export function AppSidebar({ pathname, isAdmin = false }: { pathname?: string; i
 								className="text-muted-foreground"
 								isActive={item.url === pathname}
 								size="sm"
+								tooltip={item.title}
 							>
 								<Link href={item.url}>
 									{item.icon}

@@ -1,4 +1,5 @@
 import { authClient } from '@/lib/auth-client'
+import { REQUIRED_GITHUB_SCOPES } from '@/lib/github-scope'
 
 /**
  * Validate a `next` redirect target: path-relative only, no protocol-relative
@@ -22,6 +23,8 @@ export const authenticateWithGithub = async (nextPath?: string) => {
     await authClient.signIn.social({
       provider: 'github',
       callbackURL,
+      // Ask for repo + admin:repo_hook + user:email etc. by default at login.
+      scopes: [...REQUIRED_GITHUB_SCOPES],
     });
   } catch (error) {
     // No toasts on the login screen — the error is surfaced through console / UI fallbacks.

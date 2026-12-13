@@ -75,37 +75,44 @@ export async function getDashboardStats() {
   if (!session) {
     throw new Error("Unauthorized");
   }
+
+  // DB-backed stats always work; GitHub-backed ones degrade to 0 when the
+  // connected token is stale/revoked instead of failing the whole dashboard.
+  const [totalRepos, totalAIReviews] = await Promise.all([
+    prisma.repository.count({ where: { userId: session.user.id } }),
+    prisma.codeReview.count({
+      where: { userId: session.user.id, status: "completed" },
+    }),
+  ]);
+
   const token = await getGithubToken();
   if (!token) {
-    throw new Error("No GitHub token found");
+    return { totalRepos, totalCommits: 0, totalPRs: 0, totalAIReviews };
   }
-  const octokit = new Octokit({
-    auth: token,
-  });
 
-  const { data: user } = await octokit.rest.users.getAuthenticated();
+  try {
+    const octokit = new Octokit({ auth: token });
+    const { data: user } = await octokit.rest.users.getAuthenticated();
+    const [calendar, prs] = await Promise.all([
+      fetchUserContribution(token, user.login),
+      octokit.rest.search.issuesAndPullRequests({
+        q: `is:pr author:${user.login} `,
+      }),
+    ]);
 
-  const totalRepos = await prisma.repository.count({
-    where: { userId: session.user.id },
-  });
-  const calendar = await fetchUserContribution(token, user.login);
-  const totalCommits = calendar?.totalContributions || 0;
-
-  const { data: prs } = await octokit.rest.search.issuesAndPullRequests({
-    q: `is:pr author:${user.login} `,
-  });
-  const totalPRs = prs.total_count || 0;
-
-  const totalAIReviews = await prisma.codeReview.count({
-    where: { userId: session.user.id, status: "completed" },
-  });
-
-  return {
-    totalRepos,
-    totalCommits,
-    totalPRs,
-    totalAIReviews,
-  };
+    return {
+      totalRepos,
+      totalCommits: calendar?.totalContributions || 0,
+      totalPRs: prs.data.total_count || 0,
+      totalAIReviews,
+    };
+  } catch (error) {
+    console.warn(
+      "GitHub stats unavailable (token may need re-sign-in):",
+      error instanceof Error ? error.message : error,
+    );
+    return { totalRepos, totalCommits: 0, totalPRs: 0, totalAIReviews };
+  }
 }
 
 export async function getMonthlyActivity() {

@@ -13,9 +13,16 @@ import { deriveReviewDecision, isReviewUnavailableError, resolveReviewEvent } fr
 import { getAppBaseUrl, reviewIcon, reviewCategoryIcon, SEP } from "@/lib/review-icons";
 import { buildReviewDescriptionReport, upsertReviewDescription } from "@/lib/review-description";
 import { classifyMentionIntent } from "@/lib/mention-intent";
+import { getMentionTag, stripMention } from "@/lib/mention";
 import { generateTextWithFreeFallback } from "@/lib/ai-text-fallback";
 import { sanitizeMermaidDiagram } from "@/lib/mermaid";
 import { findCodeFix, isCodeSuggestion } from "@/lib/suggestion";
+import {
+    maybeSendReviewAlert,
+    runReEngagementJob,
+    runReviewDigestJob,
+    runUsageWarningJob,
+} from "@/lib/email";
 
 type HumorScenario =
     | "success-clean"
@@ -314,14 +321,16 @@ async function updateProgressComment(params: {
 }
 
 async function getPreferredOctokit(owner: string, repo: string, userId: string): Promise<Octokit> {
+    let installUrl = "https://github.com/apps/codeturtle-bot/installations/new";
     try {
-        const { getInstallationOctokit } = await import("@/lib/github-app");
+        const { getInstallationOctokit, getGitHubAppInstallUrl } = await import("@/lib/github-app");
+        installUrl = getGitHubAppInstallUrl();
         return await getInstallationOctokit(owner, repo);
     } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         throw new Error(
             `GitHub App auth failed for ${owner}/${repo}: ${reason}. ` +
-            "Install the CodeTurtle-bot app on this repository (https://github.com/apps/codeturtle-bot) " +
+            `Install the CodeTurtle GitHub App on this repository (${installUrl}) ` +
             "and ensure GITHUB_APP_PRIVATE_KEY (full PEM) and GITHUB_APP_ID are set in Vercel. " +
             "App auth is required so reviews post as the bot and can REQUEST_CHANGES on your PRs.",
         );
@@ -891,7 +900,7 @@ export const processPREvent = inngest.createFunction(
                 return { skipped: true, reason: "free_commit_limit_exceeded", commits: commitPolicy.commits };
             }
 
-            // An explicit @codeturtle re-review must run even when this exact
+            // An explicit `@codeturtle-dev re-review` (env `CODETURTLE_MENTION`, not hardcoded @codeturtle) must run even when this exact
             // commit was already reviewed; the lock step reuses that record.
             if (effectiveHeadSha && action !== "mention_rereview") {
                 const existingCompletedReviewForSha = await step.run("Check completed duplicate review for same head SHA", async () => {
@@ -1334,7 +1343,7 @@ export const processPREvent = inngest.createFunction(
                     "",
                     "---",
                     "",
-                    "**Reply** with `@codeturtle` to ask follow-up questions, or ask me to generate a fix PR with actual applied changes.",
+                    `**Reply** with \`${getMentionTag()}\` to ask follow-up questions, or ask me to generate a fix PR with actual applied changes.`,
                 ].filter(Boolean).join("\n");
 
                 if (reviewComments.length > 0) {
@@ -1464,6 +1473,35 @@ export const processPREvent = inngest.createFunction(
                 }
                 await withPrismaRetry("increment-usage", () => incrementUsage(userId));
                 l.info("PR review stored", { owner, repo, prNumber, score: review.overallScore });
+
+                // Immediate email alert only when the review needs attention.
+                // Routine reviews are batched into the daily digest instead, so
+                // this never becomes a per-PR spam stream. Email failures must
+                // never fail the review itself.
+                try {
+                    await maybeSendReviewAlert({
+                        userId,
+                        item: {
+                            owner,
+                            repo,
+                            prNumber,
+                            prTitle,
+                            prUrl,
+                            score: review.overallScore,
+                            issueCount: review.issues.length,
+                            criticalCount: review.issues.filter((issue) => issue.severity === "critical").length,
+                            status: "completed",
+                        },
+                        reviewEvent: deriveReviewDecision(review).event,
+                    });
+                } catch (emailErr) {
+                    l.warn("Review alert email failed", {
+                        owner,
+                        repo,
+                        prNumber,
+                        error: emailErr instanceof Error ? emailErr.message : "Unknown error",
+                    });
+                }
             })
 
             // Keep the PR description's managed review-report block in sync with
@@ -1864,16 +1902,14 @@ export const processPRMention = inngest.createFunction(
             return getRepositoryBehaviorSettings(owner, repo, userId);
         });
 
-        await step.run("Reply to @codeturtle mention", async () => {
+        await step.run(`Reply to ${getMentionTag()} mention`, async () => {
             const octokit = await getPreferredOctokit(owner, repo, userId);
-            const cleanedPrompt = commentBody
-                .replace(/@(?:codeturtle|codeturtle-bot(?:\[bot\])?)(?=\s|$|[.,!?])/gi, "")
-                .trim();
+            const cleanedPrompt = stripMention(commentBody);
 
             const userPrompt =
                 cleanedPrompt.length > 0
                     ? cleanedPrompt
-                    : "User mentioned @codeturtle without additional text. Ask what they need help with.";
+                    : `User mentioned ${getMentionTag()} without additional text. Ask what they need help with.`;
             const intent = classifyMentionIntent(cleanedPrompt);
             const mentionPrefix = senderLogin ? `@${senderLogin} ` : "";
             let responseText = "";
@@ -2192,5 +2228,29 @@ export const processPRMention = inngest.createFunction(
 
             l.info("Posted @codeturtle mention reply", { owner, repo, prNumber, commentId, senderLogin });
         });
+    },
+);
+
+/**
+ * One daily pass for opt-in email:
+ *  - review digests for PRs reviewed in the last 24h
+ *  - 80% / 100% usage warnings
+ *  - staged re-engagement nudges for inactive users
+ *
+ * Each job is its own step so a provider hiccup in one cannot block the
+ * others. Immediate critical-review alerts are sent inline by processPREvent.
+ */
+export const dailyEmailJobs = inngest.createFunction(
+    {
+        id: "daily-email-jobs",
+        retries: 1,
+        triggers: [{ cron: "0 8 * * *" }],
+    },
+    async ({ step }) => {
+        const digest = await step.run("Send review digests", () => runReviewDigestJob());
+        const usage = await step.run("Send usage warnings", () => runUsageWarningJob());
+        const reengagement = await step.run("Send re-engagement nudges", () => runReEngagementJob());
+        l.info("Daily email jobs finished", { digest, usage, reengagement });
+        return { digest, usage, reengagement };
     },
 );

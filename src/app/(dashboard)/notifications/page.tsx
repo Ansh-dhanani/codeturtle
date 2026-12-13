@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Bell, BellOff, CheckCircle2, AlertCircle, GitPullRequest } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { EmailPreferences } from "@/components/email/email-preferences";
+import { NotificationRowsSkeleton } from "@/components/ui/loading-skeletons";
 
 export default function NotificationsPage() {
   const { data: reviews = [], isLoading } = useQuery({
@@ -26,15 +28,15 @@ export default function NotificationsPage() {
         </div>
       </div>
 
+      <EmailPreferences />
+
       <Card>
         <CardHeader>
           <CardTitle className="text-sm">Activity feed</CardTitle>
           <CardDescription className="text-xs">Completed and failed reviews sorted newest first.</CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading && (
-            <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>
-          )}
+          {isLoading && <NotificationRowsSkeleton rows={5} />}
           {!isLoading && reviews.length === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <BellOff className="h-8 w-8 text-muted-foreground/40" />

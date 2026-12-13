@@ -1,5 +1,5 @@
 /**
- * Deterministic intent routing for `@codeturtle` mentions.
+ * Deterministic intent routing for `@codeturtle-dev` mentions (trigger is env `CODETURTLE_MENTION`, not hardcoded `@codeturtle`).
  *
  * Re-review is checked before issues/summary so a prompt like
  * "re-review this PR and check for bugs" does not collapse into the issues

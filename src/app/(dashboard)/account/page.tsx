@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/spinner'
+import { AccountSkeleton } from '@/components/ui/loading-skeletons'
 export default function AccountPage() {
   const { session, isLoading, signOut } = useRequireAuth()
   const user = useAuthStore((state) => state.user)
@@ -29,11 +30,7 @@ export default function AccountPage() {
     }
   }
   if (!mounted || isLoading) {
-    return (
-      <div className="container w-full flex items-center justify-center min-h-screen w-full">
-        <Spinner />
-      </div>
-    )
+    return <AccountSkeleton />
   }
   if (!session) {
     return null

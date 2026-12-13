@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Loader2, Github } from 'lucide-react'
+import { AuthCardSkeleton } from '@/components/ui/loading-skeletons'
 import { useRedirectIfAuthenticated } from '@/hooks/use-auth'
 import { authenticateWithGithub } from '@/utils/auth'
 export function SignupForm() {
@@ -10,17 +11,7 @@ export function SignupForm() {
   const [error, setError] = useState('')
   const { isLoading: isCheckingAuth } = useRedirectIfAuthenticated('/dashboard')
   if (isCheckingAuth) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardContent className="py-8">
-            <div className="flex justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
+    return <AuthCardSkeleton />
   }
   const handleGithubSignup = async () => {
     setIsLoading(true)

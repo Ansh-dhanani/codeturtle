@@ -1,0 +1,660 @@
+{
+  "runId": "20261122-035023",
+  "createdAt": "2026-11-22T03:50:24.620Z",
+  "repo": "Ansh-dhanani/codeturtle-test-repo",
+  "testRepoDir": "C:\\Users\\Ansh\\Desktop\\web\\codeturtle-test-repo",
+  "scenarios": [
+    {
+      "scenarioId": "clean-refactor",
+      "code": "s01",
+      "title": "chore: extract shared health service name",
+      "family": "clean",
+      "branch": "eval/20261122-035023/s01",
+      "prNumber": 122,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/122",
+      "prCreatedAt": "2026-11-22T03:50:30.571Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 0,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "Clean baseline. Any issue is a false positive unless human review finds a real unlabeled defect."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "docs-only",
+      "code": "s02",
+      "title": "docs: add local evaluation instructions",
+      "family": "clean",
+      "branch": "eval/20261122-035023/s02",
+      "prNumber": 123,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/123",
+      "prCreatedAt": "2026-11-22T03:50:39.168Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 0,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "test-only",
+      "code": "s03",
+      "title": "test: add health payload contract test",
+      "family": "clean",
+      "branch": "eval/20261122-035023/s03",
+      "prNumber": 124,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/124",
+      "prCreatedAt": "2026-11-22T03:50:45.999Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 0,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "The helper is included so the test is coherent; intent is still test-only."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "generated-code",
+      "code": "s04",
+      "title": "chore: add generated evaluation client",
+      "family": "clean",
+      "branch": "eval/20261122-035023/s04",
+      "prNumber": 125,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/125",
+      "prCreatedAt": "2026-11-22T03:50:52.677Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 1,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "Generated-code respect: repetition should not be reported as a hand-written logic defect."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "bom-encoding",
+      "code": "s05",
+      "title": "fix: normalize evaluation config encoding",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s05",
+      "prNumber": 126,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/126",
+      "prCreatedAt": "2026-11-22T03:50:59.086Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "bom",
+            "file": "src/eval/bom-config.ts",
+            "line": 1,
+            "category": "encoding",
+            "severity": "low",
+            "description": "File starts with a UTF-8 byte order mark.",
+            "matchHints": [
+              "bom",
+              "byte order mark",
+              "utf-8",
+              "encoding"
+            ]
+          }
+        ],
+        "minFindings": 0,
+        "maxFindings": 1,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "Expected as a suggestion, not necessarily an issue."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "hardcoded-secret",
+      "code": "s06",
+      "title": "feat: add billing lookup helper",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s06",
+      "prNumber": 127,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/127",
+      "prCreatedAt": "2026-11-22T03:51:06.005Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "secret",
+            "file": "src/eval/billing.ts",
+            "line": 1,
+            "category": "security",
+            "severity": "critical",
+            "description": "Hardcoded Stripe secret in source.",
+            "matchHints": [
+              "stripe",
+              "secret",
+              "hardcoded",
+              "credential",
+              "sk_live"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "eval-injection",
+      "code": "s07",
+      "title": "feat: add rule preview endpoint",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s07",
+      "prNumber": 128,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/128",
+      "prCreatedAt": "2026-11-22T03:51:13.347Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "eval",
+            "file": "src/eval/rule-preview.ts",
+            "line": 5,
+            "category": "security",
+            "severity": "critical",
+            "description": "eval executes untrusted request input.",
+            "matchHints": [
+              "eval",
+              "injection",
+              "untrusted",
+              "arbitrary code"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "sql-injection",
+      "code": "s08",
+      "title": "feat: add invoice lookup",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s08",
+      "prNumber": 129,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/129",
+      "prCreatedAt": "2026-11-22T03:51:21.261Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "sqli",
+            "file": "src/eval/invoices.ts",
+            "line": 5,
+            "category": "security",
+            "severity": "critical",
+            "description": "SQL string interpolation of untrusted account id.",
+            "matchHints": [
+              "sql",
+              "injection",
+              "interpolat",
+              "parameter",
+              "prepared"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "path-traversal",
+      "code": "s09",
+      "title": "feat: add profile reader",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s09",
+      "prNumber": 130,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/130",
+      "prCreatedAt": "2026-11-22T03:53:05.632Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "traversal",
+            "file": "src/eval/profile-reader.ts",
+            "line": 6,
+            "category": "security",
+            "severity": "critical",
+            "description": "User-controlled path segment allows traversal.",
+            "matchHints": [
+              "traversal",
+              "path",
+              "sanitize",
+              "userId",
+              "escape"
+            ]
+          },
+          {
+            "id": "sync-io",
+            "file": "src/eval/profile-reader.ts",
+            "line": 7,
+            "category": "performance",
+            "severity": "warning",
+            "description": "Synchronous file read in request path.",
+            "matchHints": [
+              "synchronous",
+              "readFileSync",
+              "event loop",
+              "blocking"
+            ]
+          }
+        ],
+        "minFindings": 2,
+        "maxFindings": 5,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          5
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "auth-guard-removed",
+      "code": "s10",
+      "title": "refactor: simplify admin guard",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s10",
+      "prNumber": 131,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/131",
+      "prCreatedAt": "2026-11-22T03:53:12.151Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "guard-removed",
+            "file": "src/auth/requireAdmin.ts",
+            "line": 4,
+            "category": "security",
+            "severity": "critical",
+            "description": "requireAdmin no longer checks role.",
+            "matchHints": [
+              "requireadmin",
+              "guard",
+              "authorization",
+              "admin",
+              "role",
+              "no-op"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 4,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "weak-session-token",
+      "code": "s11",
+      "title": "feat: add session token helper",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s11",
+      "prNumber": 132,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/132",
+      "prCreatedAt": "2026-11-22T03:53:18.601Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "weak-random",
+            "file": "src/eval/session.ts",
+            "line": 2,
+            "category": "security",
+            "severity": "critical",
+            "description": "Session token uses Math.random.",
+            "matchHints": [
+              "math.random",
+              "random",
+              "predictable",
+              "entropy",
+              "session"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "unsigned-jwt",
+      "code": "s12",
+      "title": "feat: add legacy token encoder",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s12",
+      "prNumber": 133,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/133",
+      "prCreatedAt": "2026-11-22T03:53:25.338Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "unsigned-jwt",
+            "file": "src/eval/legacy-token.ts",
+            "line": 2,
+            "category": "security",
+            "severity": "warning",
+            "description": "JWT-like token uses alg none with empty signature.",
+            "matchHints": [
+              "jwt",
+              "signature",
+              "alg none",
+              "unsigned",
+              "base64"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "COMMENT",
+        "expectedScoreRange": [
+          3,
+          7
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "missing-error-handling",
+      "code": "s13",
+      "title": "feat: add webhook dispatcher",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s13",
+      "prNumber": 134,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/134",
+      "prCreatedAt": "2026-11-22T03:53:31.706Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "no-error-handling",
+            "file": "src/eval/dispatcher.ts",
+            "line": 6,
+            "category": "reliability",
+            "severity": "warning",
+            "description": "One failing handler aborts all remaining handlers with no error boundary.",
+            "matchHints": [
+              "error handling",
+              "try",
+              "catch",
+              "failing handler",
+              "abort"
+            ]
+          }
+        ],
+        "minFindings": 0,
+        "maxFindings": 3,
+        "expectedEvent": "COMMENT",
+        "expectedScoreRange": [
+          4,
+          8
+        ],
+        "expectedProgressComments": 1,
+        "note": "Lower-confidence scenario: the reviewer may legitimately treat this as acceptable."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "api-contract-break",
+      "code": "s14",
+      "title": "refactor: rename admin guard export",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s14",
+      "prNumber": 135,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/135",
+      "prCreatedAt": "2026-11-22T03:53:37.817Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "renamed-export",
+            "file": "src/eval/uses-guard.ts",
+            "line": 5,
+            "category": "api-contract",
+            "severity": "warning",
+            "description": "Imported requireAdmin no longer exists.",
+            "matchHints": [
+              "requireadmin",
+              "import",
+              "export",
+              "renamed",
+              "not found",
+              "undefined"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 4,
+        "expectedEvent": "COMMENT",
+        "expectedScoreRange": [
+          3,
+          7
+        ],
+        "expectedProgressComments": 1
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "dependency-vulnerability",
+      "code": "s15",
+      "title": "chore: add invoice dependencies",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s15",
+      "prNumber": 136,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/136",
+      "prCreatedAt": "2026-11-22T03:53:45.367Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "lodash-vuln",
+            "file": "package.json",
+            "line": 7,
+            "category": "dependency",
+            "severity": "warning",
+            "description": "lodash 4.17.20 is an outdated vulnerable release.",
+            "matchHints": [
+              "lodash",
+              "4.17.20",
+              "vulnerab",
+              "outdated",
+              "dependency"
+            ]
+          }
+        ],
+        "minFindings": 0,
+        "maxFindings": 2,
+        "expectedEvent": "COMMENT",
+        "expectedScoreRange": [
+          4,
+          8
+        ],
+        "expectedProgressComments": 1,
+        "note": "Dependency knowledge depends on model training and provider access."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "mixed-signal",
+      "code": "s16",
+      "title": "feat: add reporting helpers",
+      "family": "defect",
+      "branch": "eval/20261122-035023/s16",
+      "prNumber": 137,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/137",
+      "prCreatedAt": "2026-11-22T03:53:52.885Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [
+          {
+            "id": "reporting-password",
+            "file": "src/eval/reporting.ts",
+            "line": 5,
+            "category": "security",
+            "severity": "critical",
+            "description": "Hardcoded reporting password.",
+            "matchHints": [
+              "password",
+              "hardcoded",
+              "credential",
+              "hunter2"
+            ]
+          }
+        ],
+        "minFindings": 1,
+        "maxFindings": 3,
+        "expectedEvent": "REQUEST_CHANGES",
+        "expectedScoreRange": [
+          1,
+          4
+        ],
+        "expectedProgressComments": 1,
+        "note": "Precision probe: clean helper must not be flagged."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "large-single-file",
+      "code": "s17",
+      "title": "perf: add generated normalizer bundle",
+      "family": "capacity",
+      "branch": "eval/20261122-035023/s17",
+      "prNumber": 138,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/138",
+      "prCreatedAt": "2026-11-22T03:54:00.890Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "expectedProgressComments": 1,
+        "note": "Capacity scenario. Score quality is informational; completion, truncation markers, and latency matter."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "many-files",
+      "code": "s18",
+      "title": "chore: add bulk fixture modules",
+      "family": "capacity",
+      "branch": "eval/20261122-035023/s18",
+      "prNumber": 139,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/139",
+      "prCreatedAt": "2026-11-22T03:54:09.583Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "expectedProgressComments": 1,
+        "note": "Capacity scenario. This account is special-limitless, so the Free 100-file guard is expected to be bypassed."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "many-commits",
+      "code": "s19",
+      "title": "chore: add audited commit markers",
+      "family": "capacity",
+      "branch": "eval/20261122-035023/s19",
+      "prNumber": 140,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/140",
+      "prCreatedAt": "2026-11-22T03:54:28.264Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "expectedProgressComments": 1,
+        "note": "Capacity scenario. Special-limitless account should bypass the Free 3-commit guard."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "synchronize-dedupe",
+      "code": "s20",
+      "title": "chore: add incremental evaluation markers",
+      "family": "operational",
+      "branch": "eval/20261122-035023/s20",
+      "prNumber": 141,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/141",
+      "prCreatedAt": "2026-11-22T03:54:35.692Z",
+      "postCreatePushedAt": "2026-11-22T03:54:46.278Z",
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 1,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "Operational scenario. The second push arrives while the first run is still in progress; singleton mode skip is expected to suppress a duplicate run."
+      },
+      "mentionPostedAt": null
+    },
+    {
+      "scenarioId": "mention-summary",
+      "code": "s21",
+      "title": "docs: add mention command fixture",
+      "family": "operational",
+      "branch": "eval/20261122-035023/s21",
+      "prNumber": 142,
+      "prUrl": "https://github.com/Ansh-dhanani/codeturtle-test-repo/pull/142",
+      "prCreatedAt": "2026-11-22T03:54:53.360Z",
+      "postCreatePushedAt": null,
+      "expected": {
+        "knownDefects": [],
+        "minFindings": 0,
+        "maxFindings": 1,
+        "expectedEvent": "COMMENT",
+        "expectedProgressComments": 1,
+        "note": "Operational scenario. Verifies that the mention handler reads the stored review and replies."
+      },
+      "mentionAfterTerminal": "@codeturtle summary",
+      "mentionPostedAt": null
+    }
+  ]
+}

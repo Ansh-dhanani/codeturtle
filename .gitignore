@@ -40,6 +40,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local database backups (contain secrets - never commit)
+backups/
+
 # prisma
 node_modules/.prisma/
 node_modules/@prisma/

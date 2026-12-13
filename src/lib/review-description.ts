@@ -1,3 +1,5 @@
+import { getMentionTag } from "./mention";
+
 /**
  * Builds the managed "CodeTurtle Review Report" section that is appended to a
  * pull request description after a review completes.
@@ -128,7 +130,7 @@ export function buildReviewDescriptionReport(input: ReviewReportInput): string {
     lines.push(
         "---",
         "",
-        "Reply with `@codeturtle` in this PR to ask for a summary, the issue list, a diagram, or to create a fix PR from the suggestions.",
+        `Reply with \`${getMentionTag()}\` in this PR to ask for a summary, the issue list, a diagram, or to create a fix PR from the suggestions.`,
     );
 
     return clamp(lines.filter((line) => line !== undefined).join("\n"), 18000);

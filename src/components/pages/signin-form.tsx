@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Github } from 'lucide-react'
 import { useRedirectIfAuthenticated } from '@/hooks/use-auth'
 import { Spinner } from '@/components/ui/spinner'
+import { AuthCardSkeleton } from '@/components/ui/loading-skeletons'
 import { authenticateWithGithub } from '@/utils/auth'
 export function SigninForm() {
   const [isLoading, setIsLoading] = useState(false)
@@ -12,11 +13,7 @@ export function SigninForm() {
   const { isLoading: isCheckingAuth } = useRedirectIfAuthenticated('/dashboard')
 
   if (isCheckingAuth) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner/>
-      </div>
-    )
+    return <AuthCardSkeleton />
   }
 
   const handleGithubSignin = async () => {

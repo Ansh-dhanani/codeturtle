@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
 import { connectRepository as connectRepositoryAction } from '../actions';
 import { toast } from 'sonner';
 
@@ -23,11 +24,21 @@ import { trackEvent, AnalyticsEvents } from '@/lib/analytics';
 
 export const useConnectRepository = () => {
     const queryClient = useQueryClient();
+    const router = useRouter();
     return useMutation({
         mutationFn: async ({ owner, repo, githubId }: ConnectVariables) => {
             const result = await connectRepositoryAction(owner, repo, githubId);
             if (result && 'error' in result) {
-                throw new Error(result.error as string);
+                const err = new Error(result.error as string) as Error & {
+                    code?: string;
+                    installUrl?: string;
+                    onboardingPath?: string;
+                };
+                const extra = result as { code?: string; installUrl?: string; onboardingPath?: string };
+                err.code = extra.code;
+                err.installUrl = extra.installUrl;
+                err.onboardingPath = extra.onboardingPath;
+                throw err;
             }
             return result;
         },
@@ -66,14 +77,38 @@ export const useConnectRepository = () => {
                 ? (error as { message: string }).message
                 : "An error occurred while connecting the repository.";
 
-            // Automatically re-authenticate if GitHub blocks the token due to old app integration or scope issues
+            const coded = error as { code?: string; onboardingPath?: string; installUrl?: string };
+
+            // Incomplete setup is not an error: route into the guided
+            // onboarding flow (install app → connect repo) and come back.
+            if (coded?.code === "APP_NOT_INSTALLED") {
+                toast.info("One quick GitHub step first — finishing setup…");
+                router.push(coded.onboardingPath ?? "/onboarding");
+                return;
+            }
+
+            const lower = message.toLowerCase();
+
+            // Genuine auth expiry: re-authorizing refreshes the token.
             if (
-                message.toLowerCase().includes("resource not accessible by integration") ||
-                message.toLowerCase().includes("reconnect your github account") ||
-                message.toLowerCase().includes("webhook permission denied")
+                lower.includes("bad credentials") ||
+                lower.includes("authentication expired") ||
+                lower.includes("invalid or expired github token") ||
+                lower.includes("reconnect your github account")
             ) {
                 toast.error("Auth expired or insufficient scopes. Redirecting to GitHub to re-authorize...");
                 authenticateWithGithub().catch(console.error);
+                return;
+            }
+
+            // Fallback for any not-installed error that arrives without the
+            // structured code: same redirect, still no error toast.
+            if (
+                lower.includes("not installed") ||
+                lower.includes("resource not accessible by integration")
+            ) {
+                toast.info("One quick GitHub step first — finishing setup…");
+                router.push("/onboarding");
                 return;
             }
 
